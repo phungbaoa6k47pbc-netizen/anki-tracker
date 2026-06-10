@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔️ Mài Đao — Anki Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<style>
+/* ─── RESET & ROOT ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f0f4ff;
+  --surface: #ffffff;
+  --surface2: #f7f8fc;
+  --border: #e4e8f5;
+  --text: #1a1a2e;
+  --text2: #5a607a;
+  --text3: #9097b1;
+  --navy: #0f3460;
+  --navy2: #16213e;
+  --accent: #4f80ff;
+  --green: #22c55e;
+  --orange: #f59e0b;
+  --red: #ef4444;
+  --purple: #8b5cf6;
+  --radius: 12px;
+  --shadow: 0 2px 8px rgba(0,0,0,.08);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,.12);
+}
+html { font-size: 14px; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh; }
+a { color: var(--accent); text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; font-size: inherit; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c5cce8; border-radius: 3px; }
+
+/* ─── HEADER ─── */
+header {
+  background: linear-gradient(135deg, #0f3460 0%, #16213e 50%, #1a1a4e 100%);
+  color: #fff; padding: 0 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 62px; position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,.25);
+}
+.header-left h1 { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+.header-left p { font-size: 11px; opacity: 0.55; margin-top: 1px; }
+.header-right { display: flex; gap: 8px; align-items: center; }
+.date-badge {
+  background: rgba(255,255,255,.12); border-radius: 20px;
+  padding: 5px 12px; font-size: 11px; font-weight: 600; opacity: 0.9;
+}
+
+/* ─── LAYOUT ─── */
+.app { max-width: 1100px; margin: 0 auto; padding: 22px 20px 40px; }
+
+/* ─── STATS ─── */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 16px 18px; box-shadow: var(--shadow);
+  border-top: 3px solid transparent; transition: transform .15s;
+}
+.stat-card:hover { transform: translateY(-2px); }
+.stat-card.c1 { border-color: var(--accent); }
+.stat-card.c2 { border-color: var(--green); }
+.stat-card.c3 { border-color: var(--orange); }
+.stat-card.c4 { border-color: var(--purple); }
+.stat-card .icon { font-size: 20px; margin-bottom: 8px; display: block; }
+.stat-card .val { font-size: 28px; font-weight: 900; line-height: 1; }
+.stat-card.c1 .val { color: var(--accent); }
+.stat-card.c2 .val { color: #16a34a; }
+.stat-card.c3 .val { color: #d97706; }
+.stat-card.c4 .val { color: var(--purple); }
+.stat-card .lbl { font-size: 11px; color: var(--text3); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ─── MAIN GRID ─── */
+.main-grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; margin-bottom: 16px; }
+
+/* ─── CARD ─── */
+.card { background: var(--surface); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.card-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 16px;
+  display: flex; align-items: center; gap: 7px; }
+.card-title .ti { font-size: 16px; }
+
+/* ─── FORM ─── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fg { display: flex; flex-direction: column; gap: 4px; }
+.fg.full { grid-column: 1/-1; }
+.fg label { font-size: 10.5px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+.fg input, .fg select, .fg textarea {
+  border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 8px 11px; font-size: 13px; background: var(--surface2);
+  outline: none; transition: border-color .2s, box-shadow .2s; color: var(--text);
+}
+.fg input:focus, .fg select:focus, .fg textarea:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,128,255,.12);
+}
+.fg textarea { resize: vertical; min-height: 56px; }
+
+/* pct preview */
+.pct-preview { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.pct-bar-wrap { flex: 1; height: 6px; background: #e8ebf5; border-radius: 3px; overflow: hidden; }
+.pct-bar { height: 100%; border-radius: 3px; transition: width .3s, background .3s; }
+.pct-text { font-size: 13px; font-weight: 800; min-width: 38px; text-align: right; }
+
+/* ─── BUTTONS ─── */
+.btn { border: none; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; transition: all .15s; }
+.btn-primary { background: var(--navy); color: #fff; width: 100%; margin-top: 12px; font-size: 14px; padding: 11px; border-radius: 9px; }
+.btn-primary:hover { background: #1a4f8a; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,52,96,.3); }
+.btn-primary:active { transform: none; }
+.btn-sm { padding: 5px 11px; font-size: 11px; border-radius: 6px; font-weight: 700; }
+.btn-ghost { background: var(--surface2); color: var(--text2); border: 1.5px solid var(--border); }
+.btn-ghost:hover { background: var(--border); }
+.btn-danger { background: #fee2e2; color: #b91c1c; }
+.btn-danger:hover { background: #fecaca; }
+.btn-success { background: #dcfce7; color: #166534; }
+.btn-success:hover { background: #bbf7d0; }
+.btn-purple { background: #ede9fe; color: #5b21b6; }
+.btn-purple:hover { background: #ddd6fe; }
+.btn-blue { background: #e0f2fe; color: #0369a1; }
+.btn-blue:hover { background: #bae6fd; }
+
+/* ─── TABS ─── */
+.tab-bar { display: flex; gap: 4px; margin-bottom: 14px; }
+.tab { background: var(--surface2); border: 1.5px solid var(--border); border-radius: 7px;
+  padding: 6px 14px; font-size: 12px; font-weight: 600; color: var(--text2); cursor: pointer; }
+.tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ─── CHART WRAP ─── */
+.chart-wrap { position: relative; }
+.chart-wrap.h200 { height: 200px; }
+.chart-wrap.h220 { height: 220px; }
+
+/* ─── DECK FILTER ─── */
+.deck-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.deck-chip {
+  border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all .15s; border: 2px solid transparent;
+}
+
+/* ─── TABLE ─── */
+.table-controls { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+.table-controls input { flex: 1; min-width: 160px; border: 1.5px solid var(--border); border-radius: 7px; padding: 7px 11px; font-size: 12px; background: var(--surface2); outline: none; }
+.table-controls input:focus { border-color: var(--accent); }
+.table-wrap { overflow-x: auto; max-height: 320px; overflow-y: auto; border-radius: 8px; border: 1.5px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+thead th {
+  position: sticky; top: 0; background: var(--surface2);
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text2); padding: 9px 12px;
+  border-bottom: 2px solid var(--border); text-align: left; white-space: nowrap;
+  cursor: pointer; user-select: none;
+}
+thead th:hover { color: var(--navy); }
+thead th .sort-icon { opacity: 0.4; margin-left: 3px; }
+thead th.sorted .sort-icon { opacity: 1; color: var(--accent); }
+tbody tr { border-bottom: 1px solid #f0f3fa; transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f6f8ff; }
+tbody td { padding: 9px 12px; color: var(--text); vertical-align: middle; }
+
+/* badges */
+.pct-badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 800; }
+.good { background: #dcfce7; color: #166534; }
+.mid  { background: #fef9c3; color: #854d0e; }
+.low  { background: #fee2e2; color: #991b1b; }
+.deck-tag { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.note-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
+
+/* ─── EMPTY STATE ─── */
+.empty { text-align: center; padding: 36px 20px; color: var(--text3); }
+.empty .ei { font-size: 36px; display: block; margin-bottom: 8px; }
+.empty p { font-size: 13px; }
+
+/* ─── DECK MANAGER ─── */
+.deck-list-manage { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; margin-bottom: 10px; }
+.deck-item { display: flex; align-items: center; gap: 8px; background: var(--surface2); border-radius: 7px; padding: 7px 10px; }
+.deck-item .color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.deck-item .name { flex: 1; font-size: 12px; font-weight: 600; }
+.deck-item .del { opacity: 0.4; font-size: 14px; cursor: pointer; transition: opacity .15s; }
+.deck-item .del:hover { opacity: 1; color: var(--red); }
+
+/* ─── IO (Export/Import) ─── */
+.io-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1.5px solid var(--border); }
+.io-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: flex; align-items: center; justify-content: center; }
+.io-modal { background: var(--surface); border-radius: 14px; padding: 24px; width: 480px; max-width: 95vw; box-shadow: var(--shadow-lg); }
+.io-modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+.io-modal textarea { width: 100%; height: 160px; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px; font-size: 11px; font-family: 'Courier New', monospace; resize: none; outline: none; background: var(--surface2); }
+.io-modal textarea:focus { border-color: var(--accent); }
+.io-modal .modal-btns { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+
+/* ─── TOAST ─── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 300;
+  background: #1a2e1a; color: #fff; padding: 11px 18px;
+  border-radius: 9px; font-size: 13px; font-weight: 600;
+  transform: translateY(20px); opacity: 0;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+  pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.error { background: #7f1d1d; }
+.toast.info  { background: #1e3a5f; }
+
+/* ─── ANALYSIS SECTION ─── */
+.analysis-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+}
+.analysis-health {
+  display: flex; align-items: center; gap: 10px;
+}
+.health-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 16px; border-radius: 30px; font-size: 13px; font-weight: 800;
+}
+.health-badge.excellent { background: #dcfce7; color: #166534; }
+.health-badge.good      { background: #dbeafe; color: #1d4ed8; }
+.health-badge.warning   { background: #fef3c7; color: #92400e; }
+.health-badge.critical  { background: #fee2e2; color: #991b1b; }
+.health-badge.nodata    { background: #f3f4f6; color: #6b7280; }
+
+.analysis-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+}
+.insight-card {
+  border-radius: 10px; padding: 14px 16px;
+  border-left: 4px solid transparent; background: var(--surface2);
+}
+.insight-card.danger  { border-color: #ef4444; background: #fff5f5; }
+.insight-card.warning { border-color: #f59e0b; background: #fffbeb; }
+.insight-card.success { border-color: #22c55e; background: #f0fdf4; }
+.insight-card.info    { border-color: #4f80ff; background: #eff6ff; }
+.insight-card.neutral { border-color: #9097b1; background: #f7f8fc; }
+
+.insight-card .ic-title {
+  font-size: 11px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.6px; margin-bottom: 10px; display: flex; align-items: center; gap: 5px;
+}
+.insight-card.danger  .ic-title { color: #b91c1c; }
+.insight-card.warning .ic-title { color: #92400e; }
+.insight-card.success .ic-title { color: #166534; }
+.insight-card.info    .ic-title { color: #1d4ed8; }
+.insight-card.neutral .ic-title { color: var(--text2); }
+
+.ic-item {
+  display: flex; align-items: flex-start; gap: 7px;
+  font-size: 12.5px; color: var(--text); margin-bottom: 7px; line-height: 1.5;
+}
+.ic-item:last-child { margin-bottom: 0; }
+.ic-item .dot { flex-shrink: 0; margin-top: 5px; width: 6px; height: 6px; border-radius: 50%; }
+.ic-item.d .dot { background: #ef4444; }
+.ic-item.w .dot { background: #f59e0b; }
+.ic-item.s .dot { background: #22c55e; }
+.ic-item.i .dot { background: #4f80ff; }
+.ic-item.n .dot { background: #9097b1; }
+
+.deck-priority {
+  background: var(--navy); color: #fff;
+  border-radius: 8px; padding: 10px 14px; margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.deck-priority .dp-name { font-size: 13px; font-weight: 700; }
+.deck-priority .dp-reason { font-size: 10px; opacity: 0.75; margin-top: 2px; }
+.deck-priority .dp-pct { font-size: 18px; font-weight: 900; }
+
+.trend-arrow { font-size: 14px; font-weight: 800; }
+.trend-up   { color: #16a34a; }
+.trend-down { color: #dc2626; }
+.trend-flat { color: #9097b1; }
+
+.analysis-refresh-btn {
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 7px; padding: 6px 13px; font-size: 11px; font-weight: 700;
+  color: var(--text2); cursor: pointer; transition: all .15s;
+}
+.analysis-refresh-btn:hover { background: var(--border); }
+
+.analysis-empty {
+  text-align: center; padding: 32px; color: var(--text3); font-size: 13px;
+}
+
+.strategy-block {
+  background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+  border-radius: 10px; padding: 14px 16px; color: #fff; margin-top: 12px;
+}
+.strategy-block .sb-title {
+  font-size: 11px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.6px; opacity: 0.7; margin-bottom: 10px;
+}
+.strategy-block .sb-item {
+  display: flex; gap: 8px; font-size: 12.5px; margin-bottom: 7px; line-height: 1.5;
+  align-items: flex-start;
+}
+.strategy-block .sb-item:last-child { margin-bottom: 0; }
+.strategy-block .sb-num {
+  flex-shrink: 0; background: rgba(255,255,255,.15); border-radius: 50%;
+  width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; margin-top: 1px;
+}
+
+/* ─── ANKI RATING INPUTS ─── */
+.anki-ratings-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+.rating-fg { display: flex; flex-direction: column; gap: 4px; }
+.rating-fg label {
+  font-size: 11px; font-weight: 800; text-align: center;
+  text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 0;
+  border-radius: 6px 6px 0 0;
+}
+.rating-fg input {
+  border: 2px solid; border-radius: 8px; padding: 8px 6px;
+  font-size: 14px; font-weight: 800; text-align: center;
+  background: #fff; outline: none; transition: box-shadow .2s;
+}
+.rating-fg input:focus { box-shadow: 0 0 0 3px rgba(0,0,0,.08); }
+
+.rf-again label { color: #dc2626; background: #fee2e2; }
+.rf-again input  { border-color: #fca5a5; color: #dc2626; }
+.rf-again input:focus { box-shadow: 0 0 0 3px rgba(220,38,38,.15); }
+
+.rf-hard  label { color: #c2410c; background: #ffedd5; }
+.rf-hard  input  { border-color: #fdba74; color: #c2410c; }
+.rf-hard  input:focus { box-shadow: 0 0 0 3px rgba(234,88,12,.15); }
+
+.rf-good  label { color: #16a34a; background: #dcfce7; }
+.rf-good  input  { border-color: #86efac; color: #16a34a; }
+.rf-good  input:focus { box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
+
+.rf-easy  label { color: #1d4ed8; background: #dbeafe; }
+.rf-easy  input  { border-color: #93c5fd; color: #1d4ed8; }
+.rf-easy  input:focus { box-shadow: 0 0 0 3px rgba(29,78,216,.15); }
+
+/* Stacked bar */
+.stacked-bar-wrap { height: 8px; border-radius: 4px; overflow: hidden;
+  background: #e8ebf5; display: flex; margin-top: 4px; }
+.sb-again { background: #ef4444; transition: width .3s; }
+.sb-hard  { background: #f97316; transition: width .3s; }
+.sb-good  { background: #22c55e; transition: width .3s; }
+.sb-easy  { background: #3b82f6; transition: width .3s; }
+
+/* Inline rating badges in table */
+.rb { display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 20px; font-size: 10.5px; font-weight: 700; }
+.rb-again { background: #fee2e2; color: #dc2626; }
+.rb-hard  { background: #ffedd5; color: #c2410c; }
+.rb-good  { background: #dcfce7; color: #16a34a; }
+.rb-easy  { background: #dbeafe; color: #1d4ed8; }
+
+/* ─── TAGS / CONTENT INPUT ─── */
+.tag-input-wrap { position: relative; }
+.tag-input-hint { font-size: 10px; color: var(--text3); margin-top: 3px; }
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+  border-radius: 20px; font-size: 11px; font-weight: 600; }
+.tag-topic  { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.tag-review { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+.tag-hot    { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.tag-freq   { background: rgba(0,0,0,.1); border-radius: 20px; padding: 1px 5px;
+  font-size: 9px; font-weight: 800; }
+
+/* ─── PER-DECK CONTENT REVIEW ─── */
+.deck-content-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+.deck-content-card {
+  border-radius: 10px; padding: 12px 14px;
+  border: 1.5px solid var(--border); background: var(--surface);
+}
+.dcc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.dcc-name { font-size: 12px; font-weight: 800; }
+.dcc-pct  { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+.dcc-section { margin-bottom: 7px; }
+.dcc-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  color: var(--text3); margin-bottom: 5px; }
+.dcc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.dcc-empty { font-size: 11px; color: var(--text3); font-style: italic; }
+.dcc-advice { font-size: 11.5px; color: var(--text2); line-height: 1.5;
+  background: var(--surface2); border-radius: 6px; padding: 6px 9px; margin-top: 6px; }
+
+/* ─── MCQ WRONG LOG ─── */
+.mcq-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+.mcq-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mcq-form-grid .fg.full { grid-column: 1/-1; }
+.mcq-form-grid textarea { min-height: 52px; }
+
+.mcq-table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto;
+  border-radius: 8px; border: 1.5px solid var(--border); }
+.mcq-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mcq-table thead th {
+  position: sticky; top: 0; background: var(--surface2);
+  font-size: 10px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.5px; color: var(--text2); padding: 8px 10px;
+  border-bottom: 2px solid var(--border); text-align: left; white-space: nowrap;
+}
+.mcq-table tbody tr { border-bottom: 1px solid #f0f3fa; }
+.mcq-table tbody tr:hover { background: #f6f8ff; }
+.mcq-table tbody td { padding: 9px 10px; vertical-align: top; }
+
+.front-cell { max-width: 240px; }
+.front-text {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; line-height: 1.5; font-size: 12px; color: var(--text);
+  cursor: pointer;
+}
+.front-text.expanded { -webkit-line-clamp: unset; overflow: visible; }
+
+.answer-badge {
+  display: inline-block; padding: 3px 9px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.answer-wrong   { background: #fee2e2; color: #991b1b; }
+.answer-correct { background: #dcfce7; color: #166534; }
+.answer-same    { background: #f0f2ff; color: #3730a3; }
+
+.pearl-cell { max-width: 200px; font-size: 11.5px; color: var(--text2);
+  line-height: 1.5; font-style: italic; }
+
+.mcq-filter-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+.mcq-filter-row input  { flex: 1; min-width: 140px; border: 1.5px solid var(--border);
+  border-radius: 7px; padding: 6px 10px; font-size: 12px; background: var(--surface2); outline: none; }
+.mcq-filter-row select { border: 1.5px solid var(--border); border-radius: 7px;
+  padding: 6px 10px; font-size: 12px; background: var(--surface2); outline: none; }
+.mcq-count { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+/* in deck content cards */
+.dcc-mcq-item {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 7px; padding: 8px 10px; margin-bottom: 6px; font-size: 11.5px;
+}
+.dcc-mcq-item:last-child { margin-bottom: 0; }
+.dcc-mcq-front { color: var(--text); line-height: 1.4; margin-bottom: 4px; }
+.dcc-mcq-answers { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dcc-mcq-pearl { font-size: 11px; color: #0369a1; background: #e0f2fe;
+  border-radius: 5px; padding: 3px 7px; margin-top: 5px; line-height: 1.4; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  .analysis-grid { grid-template-columns: 1fr 1fr; }
+  .mcq-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .main-grid { grid-template-columns: 1fr; }
+  .analysis-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 500px) {
+  header { padding: 0 14px; }
+  .app { padding: 14px 12px 30px; }
+  .stats-grid { grid-template-columns: repeat(2,1fr); gap: 8px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>⚔️ Mài Đao — Anki Tracker</h1>
+    <p>Kiên nhẫn mài đao · Từng ngày tiến bộ · USMLE Step 2 CK</p>
+  </div>
+  <div class="header-right">
+    <span class="date-badge" id="hdr-date"></span>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card c1">
+      <span class="icon">📚</span>
+      <div class="val" id="s-sessions">0</div>
+      <div class="lbl">Tổng buổi học</div>
+    </div>
+    <div class="stat-card c2">
+      <span class="icon">🎯</span>
+      <div class="val" id="s-avg">—</div>
+      <div class="lbl">Avg % đúng</div>
+    </div>
+    <div class="stat-card c3">
+      <span class="icon">🔥</span>
+      <div class="val" id="s-streak">0</div>
+      <div class="lbl">Streak ngày</div>
+    </div>
+    <div class="stat-card c4">
+      <span class="icon">🃏</span>
+      <div class="val" id="s-cards">0</div>
+      <div class="lbl">Cards đã ôn</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: FORM + DECK MANAGER -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <!-- Add Session -->
+      <div class="card">
+        <div class="card-title"><span class="ti">➕</span> Thêm buổi học</div>
+        <div class="form-grid">
+          <div class="fg">
+            <label>Ngày</label>
+            <input type="date" id="f-date">
+          </div>
+          <div class="fg">
+            <label>Chủ đề / Deck</label>
+            <select id="f-deck"></select>
+          </div>
+          <div class="fg">
+            <label>Số card ôn</label>
+            <input type="number" id="f-total" min="1" max="9999" placeholder="e.g. 80">
+          </div>
+          <div class="fg" style="justify-content:flex-end;">
+            <label style="font-size:10px;color:var(--text3);">Good+Easy = đúng · Again+Hard = sai</label>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+              <div class="pct-bar-wrap" style="flex:1;"><div class="pct-bar" id="pct-bar" style="width:0%;background:#e8ebf5;"></div></div>
+              <span class="pct-text" id="pct-text" style="color:#bbb;font-size:15px;">—</span>
+            </div>
+          </div>
+          <div class="fg full">
+            <label>Đánh giá Anki</label>
+            <div class="anki-ratings-grid">
+              <div class="rating-fg rf-again">
+                <label>Again</label>
+                <input type="number" id="f-again" min="0" max="9999" placeholder="0">
+              </div>
+              <div class="rating-fg rf-hard">
+                <label>Hard</label>
+                <input type="number" id="f-hard" min="0" max="9999" placeholder="0">
+              </div>
+              <div class="rating-fg rf-good">
+                <label>Good</label>
+                <input type="number" id="f-good" min="0" max="9999" placeholder="0">
+              </div>
+              <div class="rating-fg rf-easy">
+                <label>Easy</label>
+                <input type="number" id="f-easy" min="0" max="9999" placeholder="0">
+              </div>
+            </div>
+            <div class="stacked-bar-wrap">
+              <div class="sb-again" id="sb-again" style="width:0%"></div>
+              <div class="sb-hard"  id="sb-hard"  style="width:0%"></div>
+              <div class="sb-good"  id="sb-good"  style="width:0%"></div>
+              <div class="sb-easy"  id="sb-easy"  style="width:0%"></div>
+            </div>
+          </div>
+          <div class="fg full">
+            <label>📚 Nội dung đã học hôm nay</label>
+            <input type="text" id="f-topics" placeholder="e.g. Heart failure, BNP, EF criteria, Digoxin">
+            <div class="tag-input-hint">Nhập các chủ đề/card đã ôn, cách nhau bằng dấu phẩy</div>
+            <div class="tag-cloud" id="f-topics-preview"></div>
+          </div>
+          <div class="fg full">
+            <label>🔴 Nội dung cần xem lại (bị sai / chưa chắc)</label>
+            <input type="text" id="f-review" placeholder="e.g. PCWP interpretation, Dobutamine indications">
+            <div class="tag-input-hint">Chủ đề bị sai hoặc chưa nắm vững, cách nhau bằng dấu phẩy</div>
+            <div class="tag-cloud" id="f-review-preview"></div>
+          </div>
+          <div class="fg full">
+            <label>Ghi chú (tùy chọn)</label>
+            <textarea id="f-note" placeholder="Cảm nhận hôm nay, chiến thuật ôn tập..."></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addSession()">✅ Ghi lại buổi học</button>
+
+        <div class="io-row">
+          <button class="btn btn-sm btn-purple" onclick="openExport()">📤 Export JSON</button>
+          <button class="btn btn-sm btn-blue" onclick="openImport()">📥 Import JSON</button>
+          <button class="btn btn-sm btn-danger" onclick="clearAll()" style="margin-left:auto;">🗑 Xóa tất cả</button>
+        </div>
+      </div>
+
+      <!-- Deck Manager -->
+      <div class="card">
+        <div class="card-title"><span class="ti">🗂</span> Quản lý Deck</div>
+        <div class="deck-list-manage" id="deck-manager-list"></div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="new-deck-name" placeholder="Tên deck mới..." style="flex:1;border:1.5px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;background:var(--surface2);outline:none;">
+          <input type="color" id="new-deck-color" value="#4f80ff" style="width:36px;height:36px;border:none;border-radius:7px;cursor:pointer;padding:2px;">
+          <button class="btn btn-sm btn-ghost" onclick="addDeck()">+ Thêm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: CHARTS -->
+    <div class="card">
+      <div class="card-title"><span class="ti">📊</span> Biểu đồ tiến độ</div>
+      <div class="tab-bar">
+        <button class="tab active" onclick="switchTab('trend')">📈 Theo ngày</button>
+        <button class="tab" onclick="switchTab('deck')">🗂 Theo deck</button>
+        <button class="tab" onclick="switchTab('heatmap')">🟩 Hoạt động</button>
+      </div>
+
+      <!-- Tab: Trend line chart -->
+      <div class="tab-content active" id="tab-trend">
+        <div class="deck-filters" id="trend-deck-filters"></div>
+        <div class="chart-wrap h220"><canvas id="chart-trend"></canvas></div>
+      </div>
+
+      <!-- Tab: Bar chart by deck -->
+      <div class="tab-content" id="tab-deck">
+        <div class="chart-wrap h260"><canvas id="chart-deck"></canvas></div>
+      </div>
+
+      <!-- Tab: Activity heatmap (simple) -->
+      <div class="tab-content" id="tab-heatmap">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">Cards ôn theo ngày (12 tuần gần nhất)</div>
+        <div id="heatmap-grid" style="overflow-x:auto;"></div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--text3);">
+          <span>Ít</span>
+          <div style="display:flex;gap:3px;">
+            <div style="width:12px;height:12px;border-radius:3px;background:#ebedf0;"></div>
+            <div style="width:12px;height:12px;border-radius:3px;background:#9be9a8;"></div>
+            <div style="width:12px;height:12px;border-radius:3px;background:#40c463;"></div>
+            <div style="width:12px;height:12px;border-radius:3px;background:#30a14e;"></div>
+            <div style="width:12px;height:12px;border-radius:3px;background:#216e39;"></div>
+          </div>
+          <span>Nhiều</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI ANALYSIS -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="analysis-header">
+      <div class="card-title" style="margin-bottom:0;"><span class="ti">🧠</span> Phân tích & Lời khuyên</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div id="health-badge-wrap"></div>
+        <button class="analysis-refresh-btn" onclick="generateAnalysis()">🔄 Làm mới</button>
+      </div>
+    </div>
+    <div id="analysis-body"></div>
+  </div>
+
+  <!-- HISTORY TABLE -->
+  <div class="card">
+    <div class="card-title"><span class="ti">📋</span> Lịch sử buổi học</div>
+    <div class="table-controls">
+      <input type="text" id="search-input" placeholder="🔍 Tìm kiếm theo ghi chú, deck..." oninput="renderTable()">
+      <select id="filter-deck" onchange="renderTable()" style="border:1.5px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;background:var(--surface2);outline:none;min-width:120px;"></select>
+      <select id="filter-pct" onchange="renderTable()" style="border:1.5px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12px;background:var(--surface2);outline:none;">
+        <option value="">Tất cả %</option>
+        <option value="good">≥ 80% ✅</option>
+        <option value="mid">60–79% ⚠️</option>
+        <option value="low">&lt; 60% ❌</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('date')">Ngày <span class="sort-icon" id="sort-date">↕</span></th>
+            <th>Deck</th>
+            <th onclick="sortBy('total')">Ôn <span class="sort-icon" id="sort-total">↕</span></th>
+            <th>Again / Hard / Good / Easy</th>
+            <th onclick="sortBy('pct')">% Đúng <span class="sort-icon" id="sort-pct">↕</span></th>
+            <th>Nội dung học</th>
+            <th>Cần xem lại 🔴</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+      <div id="tbl-empty" class="empty" style="display:none;">
+        <span class="ei">⚔️</span>
+        <p>Chưa có buổi học nào. Bắt đầu mài đao ngay!</p>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px;" id="tbl-info"></div>
+  </div>
+
+  <!-- MCQ WRONG LOG -->
+  <div class="card" style="margin-top:16px;">
+    <div class="card-title"><span class="ti">📝</span> MCQ Wrong Log — Ghi lại card sai</div>
+    <div class="mcq-layout">
+
+      <!-- Form -->
+      <div>
+        <div class="mcq-form-grid">
+          <div class="fg">
+            <label>Ngày</label>
+            <input type="date" id="mcq-date">
+          </div>
+          <div class="fg">
+            <label>Deck</label>
+            <select id="mcq-deck"></select>
+          </div>
+          <div class="fg full">
+            <label>📋 Front side — Nội dung câu hỏi</label>
+            <textarea id="mcq-front" placeholder="Paste câu hỏi / stem vào đây..."></textarea>
+          </div>
+          <div class="fg">
+            <label>❌ Đáp án mình chọn</label>
+            <input type="text" id="mcq-mine" placeholder="e.g. B. Furosemide">
+          </div>
+          <div class="fg">
+            <label>✅ Đáp án đúng</label>
+            <input type="text" id="mcq-correct" placeholder="e.g. C. Spironolactone">
+          </div>
+          <div class="fg full">
+            <label>⭐ High-yield Pearl</label>
+            <textarea id="mcq-pearl" placeholder="Điểm cốt lõi cần nhớ, cơ chế, mẹo phân biệt..."></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addCardLog()" style="margin-top:10px;">➕ Thêm vào log</button>
+      </div>
+
+      <!-- Table -->
+      <div>
+        <div class="mcq-filter-row">
+          <input type="text" id="mcq-search" placeholder="🔍 Tìm trong câu hỏi, pearl..." oninput="renderCardLog()">
+          <select id="mcq-filter-deck" onchange="renderCardLog()"><option value="">Tất cả deck</option></select>
+          <select id="mcq-filter-type" onchange="renderCardLog()">
+            <option value="">Tất cả</option>
+            <option value="wrong">❌ Chỉ sai</option>
+            <option value="correct">✅ Chỉ đúng</option>
+          </select>
+          <span class="mcq-count" id="mcq-count"></span>
+        </div>
+        <div class="mcq-table-wrap">
+          <table class="mcq-table">
+            <thead>
+              <tr>
+                <th style="width:30px;">#</th>
+                <th style="width:70px;">Ngày</th>
+                <th style="width:90px;">Deck</th>
+                <th>📋 Front side</th>
+                <th style="width:120px;">❌ Mình chọn</th>
+                <th style="width:120px;">✅ Đáp án đúng</th>
+                <th>⭐ High-yield Pearl</th>
+                <th style="width:36px;"></th>
+              </tr>
+            </thead>
+            <tbody id="mcq-body"></tbody>
+          </table>
+          <div id="mcq-empty" class="empty" style="display:none;">
+            <span class="ei">📝</span>
+            <p>Chưa có card nào. Thêm MCQ bị sai để theo dõi!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- IO Modal -->
+<div class="io-modal-overlay" id="io-modal" style="display:none;">
+  <div class="io-modal">
+    <h3 id="io-modal-title">Export JSON</h3>
+    <textarea id="io-textarea" placeholder=""></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Đóng</button>
+      <button class="btn btn-primary" id="io-action-btn" style="margin-top:0;width:auto;" onclick="ioAction()">Copy</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+const DEFAULT_DECKS = [
+  { name: 'Cardiology',         color: '#ef4444' },
+  { name: 'Pulmonology',        color: '#3b82f6' },
+  { name: 'GI / Hepatology',    color: '#a16207' },
+  { name: 'Nephrology',         color: '#10b981' },
+  { name: 'Endocrine',          color: '#8b5cf6' },
+  { name: 'Hematology / Onco',  color: '#f59e0b' },
+  { name: 'Neurology',          color: '#06b6d4' },
+  { name: 'Psychiatry',         color: '#ec4899' },
+  { name: 'OB / GYN',           color: '#d946ef' },
+  { name: 'Surgery',            color: '#64748b' },
+  { name: 'ID / Micro',         color: '#22c55e' },
+  { name: 'Rheum / Ortho',      color: '#92400e' },
+  { name: 'Pharmacology',       color: '#ff5722' },
+  { name: 'Mixed / Random',     color: '#9e9e9e' },
+];
+
+let sessions  = JSON.parse(localStorage.getItem('anki_sessions')  || '[]');
+let decks     = JSON.parse(localStorage.getItem('anki_decks')     || 'null') || DEFAULT_DECKS;
+let cardLogs  = JSON.parse(localStorage.getItem('anki_cardlogs')  || '[]');
+let sortKey   = 'date';
+let sortDir   = -1; // -1 = desc
+
+let trendChart = null;
+let deckChart  = null;
+let activeChartDecks = new Set();
+let ioMode = 'export';
+
+// ═══════════════════════════════════════════════
+//  SAVE
+// ═══════════════════════════════════════════════
+function save() {
+  localStorage.setItem('anki_sessions',  JSON.stringify(sessions));
+  localStorage.setItem('anki_decks',     JSON.stringify(decks));
+  localStorage.setItem('anki_cardlogs',  JSON.stringify(cardLogs));
+}
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+let toastTimer = null;
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (type ? ' '+type : '') + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════════
+//  DECK HELPERS
+// ═══════════════════════════════════════════════
+function getDeckColor(name) {
+  const d = decks.find(x => x.name === name);
+  return d ? d.color : '#888';
+}
+
+function pctClass(p) {
+  if (p >= 80) return 'good';
+  if (p >= 60) return 'mid';
+  return 'low';
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function init() {
+  // Header date
+  document.getElementById('hdr-date').textContent = new Date().toLocaleDateString('vi-VN', { weekday:'long', day:'2-digit', month:'2-digit', year:'numeric' });
+  // Default dates
+  const todayVal = new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value   = todayVal;
+  document.getElementById('mcq-date').value = todayVal;
+  // Pct preview
+  ['f-total','f-again','f-hard','f-good','f-easy'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updatePctPreview));
+  // Live tag previews
+  document.getElementById('f-topics').addEventListener('input', () => previewTags('f-topics', 'f-topics-preview', 'tag-topic'));
+  document.getElementById('f-review').addEventListener('input', () => previewTags('f-review', 'f-review-preview', 'tag-review'));
+  // Init chart deck filter
+  const stored = localStorage.getItem('anki_active_decks');
+  if (stored) activeChartDecks = new Set(JSON.parse(stored));
+  renderAll();
+}
+
+function renderAll() {
+  populateDeckSelects();
+  renderDeckManager();
+  renderStats();
+  renderCharts();
+  renderTable();
+  renderCardLog();
+}
+
+// ═══════════════════════════════════════════════
+//  DECK SELECT & MANAGER
+// ═══════════════════════════════════════════════
+function populateDeckSelects() {
+  const sel = document.getElementById('f-deck');
+  const cur = sel.value;
+  sel.innerHTML = decks.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+  if (cur && decks.find(d => d.name === cur)) sel.value = cur;
+
+  const fsel = document.getElementById('filter-deck');
+  const fcur = fsel.value;
+  fsel.innerHTML = '<option value="">Tất cả deck</option>' + decks.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+  if (fcur) fsel.value = fcur;
+
+  // MCQ deck selects
+  const msel = document.getElementById('mcq-deck');
+  const mcur = msel.value;
+  msel.innerHTML = decks.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+  if (mcur && decks.find(d => d.name === mcur)) msel.value = mcur;
+
+  const mfsel = document.getElementById('mcq-filter-deck');
+  const mfcur = mfsel.value;
+  mfsel.innerHTML = '<option value="">Tất cả deck</option>' + decks.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+  if (mfcur) mfsel.value = mfcur;
+}
+
+function renderDeckManager() {
+  document.getElementById('deck-manager-list').innerHTML = decks.map((d, i) =>
+    `<div class="deck-item">
+      <div class="color-dot" style="background:${d.color};"></div>
+      <span class="name">${d.name}</span>
+      <span class="del" onclick="deleteDeck(${i})" title="Xóa">✕</span>
+    </div>`
+  ).join('');
+}
+
+function addDeck() {
+  const name = document.getElementById('new-deck-name').value.trim();
+  const color = document.getElementById('new-deck-color').value;
+  if (!name) { toast('Nhập tên deck!', 'error'); return; }
+  if (decks.find(d => d.name === name)) { toast('Deck đã tồn tại!', 'error'); return; }
+  decks.push({ name, color });
+  document.getElementById('new-deck-name').value = '';
+  save();
+  renderAll();
+  toast(`✅ Đã thêm deck "${name}"`);
+}
+
+function deleteDeck(i) {
+  const name = decks[i].name;
+  if (!confirm(`Xóa deck "${name}"? Dữ liệu buổi học liên quan vẫn được giữ lại.`)) return;
+  decks.splice(i, 1);
+  save();
+  renderAll();
+  toast(`🗑 Đã xóa deck "${name}"`);
+}
+
+// ═══════════════════════════════════════════════
+//  PCT PREVIEW
+// ═══════════════════════════════════════════════
+function parseTags(str) {
+  return str.split(',').map(t => t.trim()).filter(t => t.length > 0);
+}
+
+function previewTags(inputId, previewId, cls) {
+  const tags = parseTags(document.getElementById(inputId).value);
+  document.getElementById(previewId).innerHTML = tags.map(t => `<span class="tag ${cls}">${t}</span>`).join('');
+}
+
+function getInt(id) { return Math.max(0, parseInt(document.getElementById(id).value) || 0); }
+
+function updatePctPreview() {
+  const total = parseFloat(document.getElementById('f-total').value);
+  const again = getInt('f-again'), hard = getInt('f-hard'),
+        good  = getInt('f-good'),  easy = getInt('f-easy');
+  const correct = good + easy;
+  const bar  = document.getElementById('pct-bar');
+  const text = document.getElementById('pct-text');
+
+  if (!total || total <= 0) {
+    bar.style.width = '0%'; bar.style.background = '#e8ebf5';
+    text.textContent = '—'; text.style.color = '#bbb';
+    ['again','hard','good','easy'].forEach(k => document.getElementById('sb-'+k).style.width = '0%');
+    return;
+  }
+  const pct = Math.round((correct / total) * 100);
+  const col = pct >= 80 ? '#22c55e' : pct >= 60 ? '#f59e0b' : '#ef4444';
+  bar.style.width = Math.min(pct, 100) + '%';
+  bar.style.background = col;
+  text.textContent = pct + '%';
+  text.style.color = col;
+
+  // Stacked bar segments
+  const sum = again + hard + good + easy;
+  const base = sum > 0 ? sum : total;
+  document.getElementById('sb-again').style.width = (again / base * 100) + '%';
+  document.getElementById('sb-hard').style.width  = (hard  / base * 100) + '%';
+  document.getElementById('sb-good').style.width  = (good  / base * 100) + '%';
+  document.getElementById('sb-easy').style.width  = (easy  / base * 100) + '%';
+}
+
+// ═══════════════════════════════════════════════
+//  ADD SESSION
+// ═══════════════════════════════════════════════
+function addSession() {
+  const date   = document.getElementById('f-date').value;
+  const deck   = document.getElementById('f-deck').value;
+  const total  = parseInt(document.getElementById('f-total').value);
+  const again  = getInt('f-again'), hard = getInt('f-hard'),
+        good   = getInt('f-good'),  easy = getInt('f-easy');
+  const correct = good + easy;
+  const note   = document.getElementById('f-note').value.trim();
+  const topics = parseTags(document.getElementById('f-topics').value);
+  const review = parseTags(document.getElementById('f-review').value);
+
+  if (!date)              { toast('Chọn ngày!', 'error'); return; }
+  if (!deck)              { toast('Chọn deck!', 'error'); return; }
+  if (!total || total<=0) { toast('Nhập số card ôn!', 'error'); return; }
+  if (again + hard + good + easy > total) { toast('Tổng 4 mục không thể lớn hơn số card ôn!', 'error'); return; }
+
+  sessions.push({ id: Date.now(), date, deck, total, correct, again, hard, good, easy, note, topics, review });
+  sessions.sort((a, b) => a.date.localeCompare(b.date));
+
+  // Reset inputs
+  ['f-total','f-again','f-hard','f-good','f-easy'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-note').value   = '';
+  document.getElementById('f-topics').value = '';
+  document.getElementById('f-review').value = '';
+  document.getElementById('f-topics-preview').innerHTML = '';
+  document.getElementById('f-review-preview').innerHTML = '';
+  updatePctPreview();
+
+  save();
+  renderAll();
+  const pct = Math.round((correct / total) * 100);
+  const emoji = pct >= 80 ? '🎉' : pct >= 60 ? '💪' : '📖';
+  toast(`${emoji} Đã ghi! A:${again} H:${hard} G:${good} E:${easy} → ${pct}% đúng`);
+}
+
+function deleteSession(id) {
+  sessions = sessions.filter(s => s.id !== id);
+  save();
+  renderAll();
+  toast('🗑 Đã xóa buổi học');
+}
+
+// ═══════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════
+function renderStats() {
+  const n = sessions.length;
+  document.getElementById('s-sessions').textContent = n;
+  if (!n) {
+    document.getElementById('s-avg').textContent = '—';
+    document.getElementById('s-streak').textContent = '0';
+    document.getElementById('s-cards').textContent = '0';
+    return;
+  }
+  const avgPct = Math.round(sessions.reduce((a, x) => a + (x.correct / x.total) * 100, 0) / n);
+  document.getElementById('s-avg').textContent = avgPct + '%';
+  document.getElementById('s-cards').textContent = sessions.reduce((a, x) => a + x.total, 0).toLocaleString('vi-VN');
+
+  // Streak
+  const todayStr = new Date().toISOString().split('T')[0];
+  const days = [...new Set(sessions.map(s => s.date))].sort();
+  let streak = 0, cur = todayStr;
+  for (let i = days.length - 1; i >= 0; i--) {
+    if (days[i] === cur) {
+      streak++;
+      const d = new Date(cur); d.setDate(d.getDate() - 1);
+      cur = d.toISOString().split('T')[0];
+    } else if (days[i] < cur) break;
+  }
+  document.getElementById('s-streak').textContent = streak;
+}
+
+// ═══════════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['trend','deck','heatmap'][i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function renderCharts() {
+  renderTrendChart();
+  renderDeckChart();
+  renderHeatmap();
+}
+
+function renderTrendChart() {
+  // Deck filter chips
+  const usedDecks = [...new Set(sessions.map(s => s.deck))];
+  usedDecks.forEach(d => { if (!activeChartDecks.has(d)) activeChartDecks.add(d); });
+  [...activeChartDecks].forEach(d => { if (!usedDecks.includes(d)) activeChartDecks.delete(d); });
+
+  const filterEl = document.getElementById('trend-deck-filters');
+  filterEl.innerHTML = usedDecks.map(d => {
+    const color = getDeckColor(d);
+    const active = activeChartDecks.has(d);
+    return `<div class="deck-chip" onclick="toggleChartDeck('${d}')"
+      style="background:${active ? color : '#fff'};color:${active ? '#fff' : color};border-color:${color};">${d}</div>`;
+  }).join('');
+
+  const allDates = [...new Set(sessions.map(s => s.date))].sort();
+  const ctx = document.getElementById('chart-trend').getContext('2d');
+  if (trendChart) { trendChart.destroy(); trendChart = null; }
+  if (!sessions.length) return;
+
+  // Overall line
+  const overallData = allDates.map(date => {
+    const ss = sessions.filter(s => s.date === date);
+    if (!ss.length) return null;
+    return Math.round(ss.reduce((a,x)=>a+x.correct,0) / ss.reduce((a,x)=>a+x.total,0) * 100);
+  });
+
+  const datasets = [];
+  datasets.push({
+    label: '⭐ Tổng', data: overallData,
+    borderColor: '#0f3460', backgroundColor: '#0f346022',
+    tension: 0.35, spanGaps: true, pointRadius: 4, fill: false,
+    borderWidth: 2.5, borderDash: [6, 3],
+  });
+
+  [...activeChartDecks].forEach(deck => {
+    const color = getDeckColor(deck);
+    const data = allDates.map(date => {
+      const ss = sessions.filter(s => s.deck === deck && s.date === date);
+      if (!ss.length) return null;
+      return Math.round(ss.reduce((a,x)=>a+x.correct,0) / ss.reduce((a,x)=>a+x.total,0) * 100);
+    });
+    datasets.push({
+      label: deck, data,
+      borderColor: color, backgroundColor: color + '22',
+      tension: 0.35, spanGaps: true, pointRadius: 3, fill: false, borderWidth: 2,
+    });
+  });
+
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: allDates, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { font:{size:10}, padding:8, boxWidth:14, usePointStyle:true } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}%` } },
+      },
+      scales: {
+        y: { min: 0, max: 100, ticks: { font:{size:10}, callback: v => v+'%' }, grid: { color: '#f0f3fa' } },
+        x: { ticks: { font:{size:9}, maxTicksLimit: 12 }, grid: { display: false } },
+      },
+    },
+  });
+}
+
+function toggleChartDeck(deck) {
+  if (activeChartDecks.has(deck)) activeChartDecks.delete(deck);
+  else activeChartDecks.add(deck);
+  localStorage.setItem('anki_active_decks', JSON.stringify([...activeChartDecks]));
+  renderTrendChart();
+}
+
+function renderDeckChart() {
+  const ctx = document.getElementById('chart-deck').getContext('2d');
+  if (deckChart) { deckChart.destroy(); deckChart = null; }
+  if (!sessions.length) return;
+
+  const usedDecks = [...new Set(sessions.map(s => s.deck))];
+  const data = usedDecks.map(deck => {
+    const ss = sessions.filter(s => s.deck === deck);
+    return Math.round(ss.reduce((a,x) => a + (x.correct/x.total)*100, 0) / ss.length);
+  });
+  const bgColors = usedDecks.map(d => getDeckColor(d) + 'cc');
+  const borderColors = usedDecks.map(d => getDeckColor(d));
+  const sessionCounts = usedDecks.map(deck => sessions.filter(s => s.deck === deck).length);
+
+  deckChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: usedDecks,
+      datasets: [{
+        label: 'Avg % đúng',
+        data,
+        backgroundColor: bgColors,
+        borderColor: borderColors,
+        borderWidth: 2,
+        borderRadius: 7,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.raw}% đúng (${sessionCounts[ctx.dataIndex]} buổi)`,
+          },
+        },
+      },
+      scales: {
+        x: { min: 0, max: 100, ticks: { font:{size:10}, callback: v => v+'%' }, grid: { color: '#f0f3fa' } },
+        y: { ticks: { font:{size:10} }, grid: { display: false } },
+      },
+    },
+  });
+}
+
+function renderHeatmap() {
+  const el = document.getElementById('heatmap-grid');
+  // Build 12 weeks x 7 days grid
+  const today = new Date();
+  const start = new Date(today);
+  start.setDate(start.getDate() - 83); // 12 weeks back
+  // align to Sunday
+  start.setDate(start.getDate() - start.getDay());
+
+  // Map date -> total cards
+  const map = {};
+  sessions.forEach(s => {
+    map[s.date] = (map[s.date] || 0) + s.total;
+  });
+  const max = Math.max(...Object.values(map), 1);
+
+  const weekdays = ['CN','T2','T3','T4','T5','T6','T7'];
+  let html = '<div style="display:flex;gap:3px;">';
+
+  // Labels
+  html += '<div style="display:flex;flex-direction:column;gap:3px;margin-right:2px;">';
+  weekdays.forEach(d => html += `<div style="font-size:9px;color:#9097b1;height:14px;line-height:14px;text-align:right;">${d}</div>`);
+  html += '</div>';
+
+  // Weeks
+  const cur = new Date(start);
+  while (cur <= today || cur.getDay() !== 0) {
+    html += '<div style="display:flex;flex-direction:column;gap:3px;">';
+    for (let d = 0; d < 7; d++) {
+      const dateStr = cur.toISOString().split('T')[0];
+      const count = map[dateStr] || 0;
+      const future = cur > today;
+      let bg = '#ebedf0';
+      if (!future && count > 0) {
+        const ratio = count / max;
+        if (ratio < 0.25)      bg = '#9be9a8';
+        else if (ratio < 0.5)  bg = '#40c463';
+        else if (ratio < 0.75) bg = '#30a14e';
+        else                   bg = '#216e39';
+      }
+      if (future) bg = '#f5f5f5';
+      const title = future ? '' : `${dateStr}: ${count} cards`;
+      html += `<div title="${title}" style="width:14px;height:14px;border-radius:3px;background:${bg};cursor:default;"></div>`;
+      cur.setDate(cur.getDate() + 1);
+      if (cur.getDay() === 0 && cur > today) { d = 7; } // stop mid-week if past today
+    }
+    html += '</div>';
+    if (cur > today && cur.getDay() === 0) break;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════
+//  TABLE
+// ═══════════════════════════════════════════════
+let _sortKey = 'date', _sortDir = -1;
+
+function sortBy(key) {
+  if (_sortKey === key) _sortDir *= -1;
+  else { _sortKey = key; _sortDir = -1; }
+  _sortKey = key;
+  document.querySelectorAll('.sort-icon').forEach(el => {
+    el.textContent = '↕'; el.parentElement.classList.remove('sorted');
+  });
+  const icon = document.getElementById('sort-' + key);
+  if (icon) { icon.textContent = _sortDir === -1 ? '↓' : '↑'; icon.parentElement.classList.add('sorted'); }
+  renderTable();
+}
+
+function renderTable() {
+  const search  = document.getElementById('search-input').value.toLowerCase();
+  const filterD = document.getElementById('filter-deck').value;
+  const filterP = document.getElementById('filter-pct').value;
+
+  let rows = sessions.map(s => ({ ...s, pct: Math.round((s.correct / s.total) * 100) }));
+
+  // Filter
+  if (search) rows = rows.filter(r => (r.note + r.deck).toLowerCase().includes(search));
+  if (filterD) rows = rows.filter(r => r.deck === filterD);
+  if (filterP) rows = rows.filter(r => {
+    if (filterP === 'good') return r.pct >= 80;
+    if (filterP === 'mid')  return r.pct >= 60 && r.pct < 80;
+    if (filterP === 'low')  return r.pct < 60;
+    return true;
+  });
+
+  // Sort
+  rows.sort((a, b) => {
+    let av = a[_sortKey], bv = b[_sortKey];
+    if (typeof av === 'string') return av.localeCompare(bv) * _sortDir;
+    return (av - bv) * _sortDir;
+  });
+
+  const tbody = document.getElementById('tbl-body');
+  const empty = document.getElementById('tbl-empty');
+  const info  = document.getElementById('tbl-info');
+
+  if (!rows.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    info.textContent = '';
+    return;
+  }
+  empty.style.display = 'none';
+  info.textContent = `Hiển thị ${rows.length} / ${sessions.length} buổi học`;
+
+  tbody.innerHTML = rows.map(r => {
+    const color = getDeckColor(r.deck);
+    return `<tr>
+      <td>${r.date}</td>
+      <td><span class="deck-tag" style="background:${color}20;color:${color};">${r.deck}</span></td>
+      <td style="font-weight:600;">${r.total}</td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${r.again !== undefined ? `<span class="rb rb-again">A ${r.again}</span>` : ''}
+          ${r.hard  !== undefined ? `<span class="rb rb-hard">H ${r.hard}</span>`  : ''}
+          ${r.good  !== undefined ? `<span class="rb rb-good">G ${r.good}</span>`  : ''}
+          ${r.easy  !== undefined ? `<span class="rb rb-easy">E ${r.easy}</span>`  : ''}
+          ${r.again === undefined ? `<span style="color:#ccc;font-size:11px;">${r.correct} đúng</span>` : ''}
+        </div>
+      </td>
+      <td><span class="pct-badge ${pctClass(r.pct)}">${r.pct}%</span></td>
+      <td style="max-width:160px;">
+        ${r.topics && r.topics.length ? `<div class="tag-cloud">${r.topics.slice(0,3).map(t=>`<span class="tag tag-topic">${t}</span>`).join('')}${r.topics.length>3?`<span style="color:var(--text3);font-size:10px;">+${r.topics.length-3}</span>`:''}</div>` : '<span style="color:#ccc;font-size:11px;">—</span>'}
+        ${r.note ? `<div style="font-size:11px;color:var(--text2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.note}">${r.note}</div>` : ''}
+      </td>
+      <td style="max-width:170px;">
+        ${r.review && r.review.length ? `<div class="tag-cloud">${r.review.slice(0,3).map(t=>`<span class="tag tag-review">${t}</span>`).join('')}${r.review.length>3?`<span style="color:var(--text3);font-size:10px;">+${r.review.length-3}</span>`:''}</div>` : '<span style="color:#ccc;font-size:11px;">—</span>'}
+      </td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteSession(${r.id})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  EXPORT / IMPORT / CLEAR
+// ═══════════════════════════════════════════════
+function openExport() {
+  ioMode = 'export';
+  document.getElementById('io-modal-title').textContent = '📤 Export dữ liệu (JSON)';
+  document.getElementById('io-action-btn').textContent = '📋 Copy';
+  document.getElementById('io-textarea').value = JSON.stringify({ sessions, decks, cardLogs }, null, 2);
+  document.getElementById('io-textarea').readOnly = true;
+  document.getElementById('io-modal').style.display = 'flex';
+}
+
+function openImport() {
+  ioMode = 'import';
+  document.getElementById('io-modal-title').textContent = '📥 Import dữ liệu (JSON)';
+  document.getElementById('io-action-btn').textContent = '✅ Load';
+  document.getElementById('io-textarea').value = '';
+  document.getElementById('io-textarea').readOnly = false;
+  document.getElementById('io-textarea').placeholder = 'Paste JSON đã export vào đây...';
+  document.getElementById('io-modal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('io-modal').style.display = 'none';
+}
+
+function ioAction() {
+  if (ioMode === 'export') {
+    navigator.clipboard.writeText(document.getElementById('io-textarea').value)
+      .then(() => { toast('📋 Đã copy vào clipboard!', 'info'); closeModal(); })
+      .catch(() => toast('Chọn tất cả text và copy thủ công (Ctrl+A, Ctrl+C)'));
+  } else {
+    try {
+      const raw = JSON.parse(document.getElementById('io-textarea').value);
+      if (raw.sessions)  sessions  = raw.sessions;
+      if (raw.decks)     decks     = raw.decks;
+      if (raw.cardLogs)  cardLogs  = raw.cardLogs;
+      save(); renderAll();
+      toast(`✅ Import: ${sessions.length} buổi, ${cardLogs.length} card log!`);
+      closeModal();
+    } catch(e) {
+      toast('⚠️ JSON không hợp lệ!', 'error');
+    }
+  }
+}
+
+function clearAll() {
+  if (!confirm('Xóa TOÀN BỘ dữ liệu (sessions + card logs)? Không thể hoàn tác!')) return;
+  sessions = []; cardLogs = [];
+  save(); renderAll();
+  toast('🗑 Đã xóa toàn bộ dữ liệu', 'error');
+}
+
+// ═══════════════════════════════════════════════
+//  MCQ WRONG LOG
+// ═══════════════════════════════════════════════
+function addCardLog() {
+  const date    = document.getElementById('mcq-date').value;
+  const deck    = document.getElementById('mcq-deck').value;
+  const front   = document.getElementById('mcq-front').value.trim();
+  const mine    = document.getElementById('mcq-mine').value.trim();
+  const correct = document.getElementById('mcq-correct').value.trim();
+  const pearl   = document.getElementById('mcq-pearl').value.trim();
+
+  if (!date)  { toast('Chọn ngày!', 'error'); return; }
+  if (!front) { toast('Nhập nội dung câu hỏi!', 'error'); return; }
+
+  cardLogs.push({ id: Date.now(), date, deck, front, mine, correct, pearl });
+  cardLogs.sort((a, b) => a.date.localeCompare(b.date));
+
+  document.getElementById('mcq-front').value  = '';
+  document.getElementById('mcq-mine').value   = '';
+  document.getElementById('mcq-correct').value = '';
+  document.getElementById('mcq-pearl').value  = '';
+
+  save(); renderCardLog(); generateAnalysis();
+  toast(`📝 Đã thêm vào log${mine && correct && mine.trim().toLowerCase() !== correct.trim().toLowerCase() ? ' — đánh dấu sai ❌' : ' ✅'}`);
+}
+
+function deleteCardLog(id) {
+  cardLogs = cardLogs.filter(c => c.id !== id);
+  save(); renderCardLog(); generateAnalysis();
+  toast('🗑 Đã xóa card');
+}
+
+let _mcqSortKey = 'date', _mcqSortDir = -1;
+
+function renderCardLog() {
+  const search  = (document.getElementById('mcq-search')?.value || '').toLowerCase();
+  const filterD = document.getElementById('mcq-filter-deck')?.value || '';
+  const filterT = document.getElementById('mcq-filter-type')?.value || '';
+
+  let rows = [...cardLogs];
+  if (search)  rows = rows.filter(r => (r.front + r.pearl + r.deck).toLowerCase().includes(search));
+  if (filterD) rows = rows.filter(r => r.deck === filterD);
+  if (filterT === 'wrong')   rows = rows.filter(r => r.mine && r.correct && r.mine.trim().toLowerCase() !== r.correct.trim().toLowerCase());
+  if (filterT === 'correct') rows = rows.filter(r => !r.mine || !r.correct || r.mine.trim().toLowerCase() === r.correct.trim().toLowerCase());
+
+  rows.sort((a,b) => a.date.localeCompare(b.date) * _mcqSortDir);
+
+  const tbody = document.getElementById('mcq-body');
+  const empty = document.getElementById('mcq-empty');
+  const count = document.getElementById('mcq-count');
+
+  if (!rows.length) {
+    tbody.innerHTML = ''; empty.style.display = 'block';
+    count.textContent = '';
+    return;
+  }
+  empty.style.display = 'none';
+  count.textContent = `${rows.length} / ${cardLogs.length} card`;
+
+  const isWrong = r => r.mine && r.correct && r.mine.trim().toLowerCase() !== r.correct.trim().toLowerCase();
+
+  tbody.innerHTML = rows.map((r, i) => {
+    const color  = getDeckColor(r.deck);
+    const wrong  = isWrong(r);
+    const ansClass = wrong ? 'answer-wrong' : (r.mine && r.correct) ? 'answer-correct' : 'answer-same';
+    const shortFront = r.front.length > 120 ? r.front.slice(0, 120) + '…' : r.front;
+    return `<tr style="${wrong ? 'background:#fff9f9;' : ''}">
+      <td style="color:var(--text3);font-size:11px;">${rows.length - i}</td>
+      <td style="white-space:nowrap;font-size:11px;color:var(--text2);">${r.date}</td>
+      <td><span class="deck-tag" style="background:${color}18;color:${color};">${r.deck}</span></td>
+      <td class="front-cell">
+        <div class="front-text" onclick="this.classList.toggle('expanded')" title="Click để mở rộng">${r.front.replace(/\n/g,'<br>')}</div>
+      </td>
+      <td><span class="answer-badge ${ansClass}">${r.mine || '<span style="color:#ccc">—</span>'}</span></td>
+      <td><span class="answer-badge answer-correct">${r.correct || '<span style="color:#ccc">—</span>'}</span></td>
+      <td class="pearl-cell">${r.pearl ? r.pearl.replace(/\n/g,'<br>') : '<span style="color:#ccc;font-style:normal;">—</span>'}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteCardLog(${r.id})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// Close modal on overlay click
+document.getElementById('io-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ═══════════════════════════════════════════════
+//  AI ANALYSIS ENGINE
+// ═══════════════════════════════════════════════
+function generateAnalysis() {
+  const bodyEl  = document.getElementById('analysis-body');
+  const badgeEl = document.getElementById('health-badge-wrap');
+
+  if (sessions.length < 3) {
+    badgeEl.innerHTML = `<span class="health-badge nodata">⏳ Chưa đủ dữ liệu</span>`;
+    bodyEl.innerHTML  = `<div class="analysis-empty">📊 Cần ít nhất <strong>3 buổi học</strong> để phân tích. Hãy thêm dữ liệu và quay lại!</div>`;
+    return;
+  }
+
+  const today    = new Date();
+  const todayStr = today.toISOString().split('T')[0];
+  const usedDecks = [...new Set(sessions.map(s => s.deck))];
+
+  /* ── 1. Per-deck stats ── */
+  const deckStats = {};
+  usedDecks.forEach(deck => {
+    const ss = sessions.filter(s => s.deck === deck).sort((a,b) => a.date.localeCompare(b.date));
+    const totalCards = ss.reduce((a,x) => a+x.total, 0);
+    const correctCards = ss.reduce((a,x) => a+x.correct, 0);
+    const avg = Math.round(correctCards / totalCards * 100);
+    const lastDate = ss[ss.length-1].date;
+    const daysSince = Math.floor((today - new Date(lastDate)) / 86400000);
+
+    // Recent trend: last 3 sessions vs previous 3 sessions
+    const r3 = ss.slice(-3), p3 = ss.slice(-6, -3);
+    let trend = 0;
+    if (r3.length >= 2 && p3.length >= 2) {
+      const rA = r3.reduce((a,x) => a+(x.correct/x.total)*100, 0) / r3.length;
+      const pA = p3.reduce((a,x) => a+(x.correct/x.total)*100, 0) / p3.length;
+      trend = Math.round(rA - pA);
+    }
+
+    deckStats[deck] = { avg, sessions: ss.length, lastDate, daysSince, trend, totalCards };
+  });
+
+  /* ── 2. Overall 7-day vs prev 7-day ── */
+  function sessionsBetween(daysAgo, window) {
+    const end   = new Date(today); end.setDate(end.getDate() - daysAgo);
+    const start = new Date(end);   start.setDate(start.getDate() - window);
+    const es = end.toISOString().split('T')[0];
+    const ss = start.toISOString().split('T')[0];
+    return sessions.filter(s => s.date >= ss && s.date <= es);
+  }
+  const last7s = sessionsBetween(0, 7), prev7s = sessionsBetween(7, 7);
+  let overall7Avg = null, prevOverallAvg = null, overallTrend = 0;
+  if (last7s.length) overall7Avg = Math.round(last7s.reduce((a,x) => a+(x.correct/x.total)*100, 0) / last7s.length);
+  if (prev7s.length) prevOverallAvg = Math.round(prev7s.reduce((a,x) => a+(x.correct/x.total)*100, 0) / prev7s.length);
+  if (overall7Avg !== null && prevOverallAvg !== null) overallTrend = overall7Avg - prevOverallAvg;
+
+  const allAvg = Math.round(sessions.reduce((a,x) => a+(x.correct/x.total)*100, 0) / sessions.length);
+
+  /* ── 3. Categorise decks ── */
+  const critical  = usedDecks.filter(d => deckStats[d].avg < 60);
+  const needsWork = usedDecks.filter(d => deckStats[d].avg >= 60 && deckStats[d].avg < 75);
+  const declining = usedDecks.filter(d => deckStats[d].trend <= -7);
+  const improving = usedDecks.filter(d => deckStats[d].trend >= 7);
+  const strong    = usedDecks.filter(d => deckStats[d].avg >= 85);
+  const neglected = usedDecks.filter(d => deckStats[d].daysSince >= 4 && deckStats[d].sessions >= 2);
+
+  /* ── 4. Overall health badge ── */
+  let healthLabel = '👍 Đang tiến bộ', healthClass = 'good';
+  if (allAvg >= 85 && overallTrend >= 0 && critical.length === 0) {
+    healthLabel = '🌟 Xuất sắc'; healthClass = 'excellent';
+  } else if (critical.length >= 2 || allAvg < 60 || overallTrend <= -10) {
+    healthLabel = '🚨 Cần chú ý ngay'; healthClass = 'critical';
+  } else if (critical.length >= 1 || needsWork.length >= 3 || declining.length >= 2) {
+    healthLabel = '⚠️ Cần cải thiện'; healthClass = 'warning';
+  }
+  badgeEl.innerHTML = `<span class="health-badge ${healthClass}">${healthLabel} &nbsp;·&nbsp; ${allAvg}% avg</span>`;
+
+  /* ── 5. Priority deck ── */
+  const priorityScores = usedDecks.map(deck => {
+    const s = deckStats[deck];
+    let score = (100 - s.avg) * 2;
+    score += Math.max(0, -s.trend) * 3;
+    score += Math.min(s.daysSince, 7) * 5;
+    return { deck, score, ...s };
+  }).sort((a,b) => b.score - a.score);
+  const top = priorityScores[0];
+
+  /* ── 6. Helper functions ── */
+  function dayLabel(d) {
+    if (d === 0) return 'hôm nay'; if (d === 1) return 'hôm qua'; return `${d} ngày trước`;
+  }
+  function trendBadge(t) {
+    if (t >= 5)  return `<span style="color:#16a34a;font-size:10px;font-weight:800;">↑+${t}%</span>`;
+    if (t <= -5) return `<span style="color:#dc2626;font-size:10px;font-weight:800;">↓${t}%</span>`;
+    return `<span style="color:#9097b1;font-size:10px;">→ ổn</span>`;
+  }
+
+  /* ── 7. Strategy items ── */
+  const strategies = [];
+  if (neglected.length > 0)
+    strategies.push(`Ôn lại <strong>${neglected[0]}</strong> — đã ${deckStats[neglected[0]].daysSince} ngày chưa ôn. Theo đường cong Ebbinghaus, ký ức sẽ tiếp tục fading nếu không review.`);
+  if (critical.length > 0)
+    strategies.push(`<strong>${critical.join(', ')}</strong> dưới 60% — chưa consolidate được. Giảm số card mỗi buổi xuống 30–40, tập trung hiểu sâu từng card thay vì rush số lượng.`);
+  if (declining.length > 0)
+    strategies.push(`<strong>${declining.join(', ')}</strong> đang giảm — có thể do mental fatigue. Thử ôn vào giờ khác trong ngày, hoặc chia nhỏ buổi (2×40 thay vì 1×80 cards).`);
+  if (strong.length > 0)
+    strategies.push(`<strong>${strong.join(', ')}</strong> đang rất tốt (≥85%). Chuyển sang maintenance mode — ôn ít hơn, dành thời gian tăng cường deck yếu.`);
+  if (strategies.length === 0)
+    strategies.push(`Avg ${allAvg}% — đang ở mức khá. Tăng số card mỗi buổi thêm 10–20% để tạo challenge mới.`);
+  if (overallTrend > 5)
+    strategies.push(`7 ngày qua tăng ${overallTrend}% so với tuần trước 💪 — momentum tốt! Duy trì thói quen, đừng nghỉ dù 1 ngày.`);
+  else if (overallTrend < -5)
+    strategies.push(`7 ngày qua giảm ${Math.abs(overallTrend)}% — kiểm tra lại chất lượng ôn: hiểu hay chỉ đang nhớ pattern? Thử xáo trộn thứ tự deck.`);
+  const streakNow = parseInt(document.getElementById('s-streak').textContent);
+  if (streakNow >= 7)
+    strategies.push(`Streak ${streakNow} ngày 🔥 — ấn tượng! Để tránh burnout, đảm bảo ít nhất 1 ngày nghỉ mỗi 2 tuần mà không bị gián đoạn streak (đặt mục tiêu tối thiểu 10 cards ngày đó).`);
+
+  const topStrategies = strategies.slice(0, 4);
+
+  /* ── 8. Build HTML ── */
+  const priorityReason = top.avg < 65 ? 'Độ chính xác thấp nhất' :
+    top.daysSince >= 4 ? `Chưa ôn ${top.daysSince} ngày` :
+    top.trend <= -7   ? 'Xu hướng đang giảm' : 'Cần chú ý nhất hiện tại';
+
+  const priorityHtml = `
+    <div class="deck-priority" style="margin-bottom:14px;">
+      <div>
+        <div class="dp-name">🎯 Ưu tiên hôm nay: ${top.deck}</div>
+        <div class="dp-reason">${priorityReason} · Lần cuối: ${dayLabel(top.daysSince)}</div>
+      </div>
+      <div class="dp-pct">${top.avg}%</div>
+    </div>`;
+
+  const trendCardClass = overallTrend >= 5 ? 'success' : overallTrend <= -5 ? 'danger' : 'info';
+  const trendIcon = overallTrend >= 5 ? '📈' : overallTrend <= -5 ? '📉' : '📊';
+
+  const trendItems = [];
+  if (overall7Avg !== null) trendItems.push(`<div class="ic-item i"><div class="dot"></div><span>7 ngày qua: <strong>${overall7Avg}%</strong>${prevOverallAvg !== null ? ` (${overallTrend >= 0 ? '+' : ''}${overallTrend}% so với tuần trước)` : ''}</span></div>`);
+  trendItems.push(`<div class="ic-item i"><div class="dot"></div><span>All-time avg: <strong>${allAvg}%</strong> / ${sessions.length} buổi</span></div>`);
+  if (improving.length) trendItems.push(`<div class="ic-item s"><div class="dot"></div><span>Tăng tốt: <strong>${improving.slice(0,2).join(', ')}</strong> ${trendBadge(deckStats[improving[0]].trend)}</span></div>`);
+  if (declining.length) trendItems.push(`<div class="ic-item d"><div class="dot"></div><span>Đang giảm: <strong>${declining.slice(0,2).join(', ')}</strong> ${trendBadge(deckStats[declining[0]].trend)}</span></div>`);
+
+  const weakItems = [];
+  critical.forEach(d => weakItems.push(`<div class="ic-item d"><div class="dot"></div><span><strong>${d}</strong>: ${deckStats[d].avg}% 🚨 Ôn ngay</span></div>`));
+  needsWork.slice(0,3).forEach(d => weakItems.push(`<div class="ic-item w"><div class="dot"></div><span><strong>${d}</strong>: ${deckStats[d].avg}% ⚠️ Cần cải thiện</span></div>`));
+  if (!weakItems.length) weakItems.push(`<div class="ic-item s"><div class="dot"></div><span>Tất cả deck ≥ 75% 🎉 Xuất sắc!</span></div>`);
+
+  const scheduleItems = [];
+  neglected.slice(0,3).forEach(d => scheduleItems.push(`<div class="ic-item w"><div class="dot"></div><span><strong>${d}</strong>: ${dayLabel(deckStats[d].daysSince)} — nên ôn lại</span></div>`));
+  const studiedToday = usedDecks.filter(d => deckStats[d].daysSince === 0);
+  if (studiedToday.length) scheduleItems.push(`<div class="ic-item s"><div class="dot"></div><span>Hôm nay: <strong>${studiedToday.join(', ')}</strong> ✅</span></div>`);
+  if (!scheduleItems.length) scheduleItems.push(`<div class="ic-item s"><div class="dot"></div><span>Lịch học đều đặn ✅ Tốt lắm!</span></div>`);
+
+  const strengthItems = [];
+  strong.slice(0,3).forEach(d => strengthItems.push(`<div class="ic-item s"><div class="dot"></div><span><strong>${d}</strong>: ${deckStats[d].avg}% ⭐</span></div>`));
+  if (!strengthItems.length) {
+    const best = [...usedDecks].sort((a,b) => deckStats[b].avg - deckStats[a].avg)[0];
+    if (best) strengthItems.push(`<div class="ic-item i"><div class="dot"></div><span>Tốt nhất: <strong>${best}</strong> (${deckStats[best].avg}%)</span></div>`);
+  }
+  if (streakNow >= 3) strengthItems.push(`<div class="ic-item s"><div class="dot"></div><span>Streak <strong>${streakNow} ngày</strong> liên tiếp 🔥</span></div>`);
+  if (!strengthItems.length) strengthItems.push(`<div class="ic-item n"><div class="dot"></div><span>Tiếp tục ôn để xây dựng điểm mạnh!</span></div>`);
+
+  /* ── Per-deck content analysis ── */
+  function topItems(arr, n) {
+    // Count frequency, return top n sorted by freq desc
+    const freq = {};
+    arr.forEach(t => { const k = t.trim().toLowerCase(); if (k) freq[k] = (freq[k]||0)+1; });
+    return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,n);
+  }
+
+  const deckContentCards = usedDecks.sort((a,b) => deckStats[a].avg - deckStats[b].avg).map(d => {
+    const s = deckStats[d];
+    const color = getDeckColor(d);
+    const pctCls = s.avg >= 85 ? 'good' : s.avg >= 75 ? 'mid' : 'low';
+    const ss = sessions.filter(x => x.deck === d);
+
+    // All review tags for this deck, recent first
+    const allReview = ss.flatMap(x => x.review || []);
+    const allTopics = ss.flatMap(x => x.topics || []);
+    const reviewFreq = topItems(allReview, 6);    // top 6 review items
+    const recentTopics = [...new Set(
+      ss.slice(-3).flatMap(x => x.topics || [])
+    )].slice(0, 5);                               // last 3 sessions' topics
+
+    // Context-aware advice per deck
+    let advice = '';
+    if (s.avg < 60)       advice = `🚨 Dưới 60% — giảm xuống 20–30 card/buổi, đọc lại nguồn gốc từng concept thay vì chỉ nhớ đáp án.`;
+    else if (s.avg < 75)  advice = `⚠️ 60–75% — kiểm tra xem bạn đang nhận diện hay thực sự hiểu. Thử giải thích cơ chế bằng lời trước khi lật thẻ.`;
+    else if (s.trend <= -7) advice = `📉 Điểm đang giảm — có thể do interference từ deck khác. Ôn riêng deck này 1–2 buổi tập trung.`;
+    else if (s.daysSince >= 4) advice = `⏰ Lâu không ôn — ký ức đang fading. Bắt đầu bằng 20 card review ngay hôm nay.`;
+    else if (s.avg >= 85)   advice = `✅ Rất tốt! Chuyển sang maintenance: ôn 2–3 lần/tuần thay vì hàng ngày. Dành thời gian cho deck yếu hơn.`;
+    else advice = `💪 Đang tiến bộ — duy trì nhịp hiện tại, tăng thêm 10 card mỗi tuần.`;
+
+    const reviewTagsHtml = reviewFreq.length
+      ? reviewFreq.map(([t, n]) => `<span class="tag tag-review">${t}${n>1?` <span class="tag-freq">${n}×</span>`:''}</span>`).join('')
+      : `<span class="dcc-empty">Chưa có dữ liệu — điền vào ô "Cần xem lại" khi thêm buổi học</span>`;
+
+    const topicsHtml = recentTopics.length
+      ? recentTopics.map(t => `<span class="tag tag-topic">${t}</span>`).join('')
+      : `<span class="dcc-empty">Chưa có — điền vào ô "Nội dung đã học"</span>`;
+
+    // Wrong MCQ cards for this deck (most recent 3)
+    const wrongCards = cardLogs
+      .filter(c => c.deck === d && c.mine && c.correct && c.mine.trim().toLowerCase() !== c.correct.trim().toLowerCase())
+      .slice(-3).reverse();
+
+    const wrongCardsHtml = wrongCards.length
+      ? wrongCards.map(c => `
+          <div class="dcc-mcq-item">
+            <div class="dcc-mcq-front">${c.front.length > 80 ? c.front.slice(0,80)+'…' : c.front}</div>
+            <div class="dcc-mcq-answers">
+              <span class="answer-badge answer-wrong" style="font-size:10px;">❌ ${c.mine}</span>
+              <span style="color:var(--text3);font-size:10px;">→</span>
+              <span class="answer-badge answer-correct" style="font-size:10px;">✅ ${c.correct}</span>
+            </div>
+            ${c.pearl ? `<div class="dcc-mcq-pearl">⭐ ${c.pearl}</div>` : ''}
+          </div>`).join('')
+      : `<div class="dcc-empty">Chưa có MCQ — thêm vào phần "MCQ Wrong Log" bên dưới</div>`;
+
+    return `<div class="deck-content-card" style="border-color:${color}40;">
+      <div class="dcc-header">
+        <span class="dcc-name" style="color:${color};">${d}</span>
+        <span class="dcc-pct ${pctCls}">${s.avg}% ${trendBadge(s.trend)}</span>
+      </div>
+      <div class="dcc-section">
+        <div class="dcc-label">🔴 Hay bị sai / cần ôn lại</div>
+        <div class="dcc-tags">${reviewTagsHtml}</div>
+      </div>
+      <div class="dcc-section">
+        <div class="dcc-label">📝 MCQ sai gần nhất</div>
+        ${wrongCardsHtml}
+      </div>
+      <div class="dcc-section">
+        <div class="dcc-label">📚 Đã học gần đây</div>
+        <div class="dcc-tags">${topicsHtml}</div>
+      </div>
+      <div class="dcc-advice">${advice}</div>
+    </div>`;
+  }).join('');
+
+  const gridHtml = `
+    <div class="analysis-grid">
+      <div class="insight-card ${trendCardClass}">
+        <div class="ic-title">${trendIcon} Xu hướng tổng quan</div>
+        ${trendItems.join('')}
+      </div>
+      <div class="insight-card ${critical.length ? 'danger' : needsWork.length ? 'warning' : 'success'}">
+        <div class="ic-title">⚠️ Điểm yếu cần ôn</div>
+        ${weakItems.join('')}
+      </div>
+      <div class="insight-card ${strong.length ? 'success' : 'neutral'}">
+        <div class="ic-title">💪 Điểm mạnh</div>
+        ${strengthItems.join('')}
+      </div>
+      <div class="insight-card ${neglected.length ? 'warning' : 'success'}">
+        <div class="ic-title">📅 Lịch học</div>
+        ${scheduleItems.join('')}
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:var(--text2);margin-bottom:10px;">
+        🗂 Phân tích nội dung theo từng deck
+      </div>
+      <div class="deck-content-grid">${deckContentCards}</div>
+    </div>`;
+
+  const strategyHtml = `
+    <div class="strategy-block">
+      <div class="sb-title">💡 Chiến lược học tập cá nhân hóa</div>
+      ${topStrategies.map((s,i) => `<div class="sb-item"><div class="sb-num">${i+1}</div><div>${s}</div></div>`).join('')}
+    </div>`;
+
+  bodyEl.innerHTML = priorityHtml + gridHtml + strategyHtml;
+}
+
+// ═══════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════
+// Patch renderAll to also call generateAnalysis
+const _renderAllOrig = renderAll;
+renderAll = function() { _renderAllOrig(); generateAnalysis(); };
+
+init();
+</script>
+</body>
+</html>
